@@ -1,0 +1,56 @@
+name: zhanerke-devops
+
+services:
+  api:
+    container_name: zhanerke-lab03-compose-api
+    image: ${API_IMAGE:-zhanerke-demo-api}:${API_TAG:-lab03}
+    build:
+      context: .
+      args:
+        APP_VERSION: ${API_TAG:-lab03}
+    ports:
+      - "127.0.0.1:${API_PORT:-18084}:8080"
+    environment:
+      Storage: Postgres
+      ConnectionStrings__Db: "Host=db;Database=demo;Username=demo;Password=${DB_PASSWORD:-demo}"
+      Chaos__Enabled: "true"
+      TZ: UTC
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    memswap_limit: 256M
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 256M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  db:
+    container_name: zhanerke-lab03-compose-db
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: demo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-demo}
+      TZ: UTC
+    command: ["postgres", "-c", "timezone=UTC"]
+    ports:
+      - "127.0.0.1:${DB_PORT:-35441}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U demo -d demo"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:
