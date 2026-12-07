@@ -11,6 +11,30 @@ Content-Type: application/json
 ###
 GET {{host}}/api/projects
 
+### Переименование проекта
+PUT {{host}}/api/projects/1
+Content-Type: application/json
+
+{ "name": "Новое имя проекта" }
+
+### Переименование: пустое имя → 400
+PUT {{host}}/api/projects/1
+Content-Type: application/json
+
+{ "name": "" }
+
+### Переименование: нет проекта → 404
+PUT {{host}}/api/projects/999999
+Content-Type: application/json
+
+{ "name": "Любое" }
+
+### Переименование: имя занято другим проектом → 409
+PUT {{host}}/api/projects/1
+Content-Type: application/json
+
+{ "name": "Домашние дела" }
+
 ### Статистика задач проекта
 GET {{host}}/api/projects/1/stats
 
