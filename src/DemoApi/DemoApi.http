@@ -11,6 +11,12 @@ Content-Type: application/json
 ###
 GET {{host}}/api/projects
 
+### Переименование проекта
+PUT {{host}}/api/projects/1
+Content-Type: application/json
+
+{ "name": "Новое имя проекта" }
+
 ### Статистика задач проекта
 GET {{host}}/api/projects/1/stats
 

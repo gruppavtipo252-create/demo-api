@@ -63,4 +63,20 @@ public sealed class InMemoryProjectRepository(InMemoryStore store) : IProjectRep
             return Task.FromResult(store.Projects.RemoveAll(p => p.Id == id) > 0);
         }
     }
+
+    public Task<Project?> RenameAsync(int id, string name, CancellationToken ct)
+    {
+        lock (store.Sync)
+        {
+            var index = store.Projects.FindIndex(project => project.Id == id);
+            if (index < 0)
+            {
+                return Task.FromResult<Project?>(null);
+            }
+
+            var renamed = store.Projects[index] with { Name = name };
+            store.Projects[index] = renamed;
+            return Task.FromResult<Project?>(renamed);
+        }
+    }
 }

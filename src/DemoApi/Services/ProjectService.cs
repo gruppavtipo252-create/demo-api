@@ -30,4 +30,14 @@ public sealed class ProjectService(IProjectRepository projects, ILogger<ProjectS
         }
         return deleted;
     }
+
+    public async Task<Project?> RenameAsync(int id, string name, CancellationToken ct)
+    {
+        var project = await projects.RenameAsync(id, name, ct);
+        if (project is not null)
+        {
+            log.LogInformation("Переименован проект {ProjectId} в «{ProjectName}»", project.Id, project.Name);
+        }
+        return project;
+    }
 }

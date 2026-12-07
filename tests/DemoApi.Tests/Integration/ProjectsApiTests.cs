@@ -83,4 +83,66 @@ public class ProjectsApiTests(WebApplicationFactory<Program> factory)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Rename_ChangesName_AndPreservesProjectAndTasks()
+    {
+        var project = await _client.CreateProjectAsync();
+        var task = await _client.CreateTaskAsync(project.Id);
+        var name = TestApi.Unique("renamed");
+
+        var response = await _client.PutAsJsonAsync($"/api/projects/{project.Id}", new { name });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var renamed = await response.Content.ReadFromJsonAsync<Project>(TestApi.Json);
+        Assert.Equal(project with { Name = name }, renamed);
+        Assert.Equal(renamed, await _client.GetFromJsonAsync<Project>($"/api/projects/{project.Id}", TestApi.Json));
+        var tasks = await _client.GetFromJsonAsync<TaskItem[]>($"/api/tasks?projectId={project.Id}", TestApi.Json);
+        Assert.Equal(task, Assert.Single(tasks!));
+    }
+
+    [Fact]
+    public async Task Rename_DuplicateName_ReturnsConflict_WithoutChangingProject()
+    {
+        var project = await _client.CreateProjectAsync();
+        var other = await _client.CreateProjectAsync();
+
+        var response = await _client.PutAsJsonAsync($"/api/projects/{project.Id}", new { name = other.Name });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(project, await _client.GetFromJsonAsync<Project>($"/api/projects/{project.Id}", TestApi.Json));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task Rename_BlankName_ReturnsBadRequest(string name)
+    {
+        var project = await _client.CreateProjectAsync();
+
+        var response = await _client.PutAsJsonAsync($"/api/projects/{project.Id}", new { name });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Rename_UnknownProjectWithOccupiedName_ReturnsNotFound()
+    {
+        var existing = await _client.CreateProjectAsync();
+
+        var response = await _client.PutAsJsonAsync($"/api/projects/{int.MaxValue}", new { name = existing.Name });
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Rename_SameName_ReturnsUnchangedProject()
+    {
+        var project = await _client.CreateProjectAsync();
+
+        var response = await _client.PutAsJsonAsync($"/api/projects/{project.Id}", new { name = project.Name });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(project, await response.Content.ReadFromJsonAsync<Project>(TestApi.Json));
+    }
 }
