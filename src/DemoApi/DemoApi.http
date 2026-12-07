@@ -1,4 +1,4 @@
-@host = http://localhost:8080
+@host = http://localhost:18084
 
 GET {{host}}/
 
@@ -10,6 +10,9 @@ Content-Type: application/json
 
 ###
 GET {{host}}/api/projects
+
+### Статистика задач проекта
+GET {{host}}/api/projects/1/stats
 
 ###
 POST {{host}}/api/tasks

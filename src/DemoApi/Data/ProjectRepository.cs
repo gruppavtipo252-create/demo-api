@@ -8,6 +8,7 @@ public interface IProjectRepository
 {
     Task<IReadOnlyList<Project>> ListAsync(CancellationToken ct);
     Task<Project?> GetAsync(int id, CancellationToken ct);
+    Task<ProjectStats> GetStatsAsync(int projectId, CancellationToken ct);
     Task<bool> NameExistsAsync(string name, CancellationToken ct);
     Task<Project> CreateAsync(string name, CancellationToken ct);
     Task<bool> DeleteAsync(int id, CancellationToken ct);
@@ -42,6 +43,28 @@ public sealed class ProjectRepository(NpgsqlDataSource db) : IProjectRepository
         await using var cmd = db.CreateCommand("SELECT EXISTS (SELECT 1 FROM projects WHERE name = $1)");
         cmd.Parameters.Add(Sql.Param(name, NpgsqlDbType.Text));
         return (bool)(await cmd.ExecuteScalarAsync(ct))!;
+    }
+
+    public async Task<ProjectStats> GetStatsAsync(int projectId, CancellationToken ct)
+    {
+        await using var cmd = db.CreateCommand("""
+            SELECT count(*),
+                   count(*) FILTER (WHERE status = 'todo'),
+                   count(*) FILTER (WHERE status = 'in_progress'),
+                   count(*) FILTER (WHERE status = 'done'),
+                   count(*) FILTER (WHERE due_date < current_date AND status <> 'done')
+            FROM tasks
+            WHERE project_id = $1
+            """);
+        cmd.Parameters.Add(Sql.Param(projectId, NpgsqlDbType.Integer));
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        await reader.ReadAsync(ct);
+        return new ProjectStats(projectId,
+            checked((int)reader.GetInt64(0)),
+            checked((int)reader.GetInt64(1)),
+            checked((int)reader.GetInt64(2)),
+            checked((int)reader.GetInt64(3)),
+            checked((int)reader.GetInt64(4)));
     }
 
     public async Task<Project> CreateAsync(string name, CancellationToken ct)

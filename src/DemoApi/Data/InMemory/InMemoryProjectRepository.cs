@@ -29,6 +29,22 @@ public sealed class InMemoryProjectRepository(InMemoryStore store) : IProjectRep
         }
     }
 
+    public Task<ProjectStats> GetStatsAsync(int projectId, CancellationToken ct)
+    {
+        lock (store.Sync)
+        {
+            var tasks = store.Tasks.Where(task => task.ProjectId == projectId).ToList();
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var stats = new ProjectStats(projectId,
+                tasks.Count,
+                tasks.Count(task => task.Status == TaskItemStatus.Todo),
+                tasks.Count(task => task.Status == TaskItemStatus.InProgress),
+                tasks.Count(task => task.Status == TaskItemStatus.Done),
+                tasks.Count(task => task.DueDate < today && task.Status != TaskItemStatus.Done));
+            return Task.FromResult(stats);
+        }
+    }
+
     public Task<Project> CreateAsync(string name, CancellationToken ct)
     {
         lock (store.Sync)
