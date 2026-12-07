@@ -11,6 +11,7 @@
 | POST | /api/projects | создать проект |
 | GET | /api/projects/{id} | проект по id |
 | GET | /api/projects/{id}/stats | статистика задач проекта |
+| PUT | /api/projects/{id} | переименовать проект: 200, пустое имя 400, нет проекта 404, имя занято 409 |
 | GET/POST | /api/tasks | задачи (фильтр ?projectId=, ?status=) |
 | PATCH | /api/tasks/{id}/status | смена статуса Todo → InProgress → Done |
 | GET | /health/live, /health/ready | проверки живости и готовности |
