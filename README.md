@@ -17,7 +17,10 @@
 
 ## Запуск из Visual Studio
 
-Откройте `DemoApi.slnx` и запустите профиль `http`.
+Откройте `DemoApi.slnx` и запустите профиль `http` — сервис слушает
+`http://localhost:18084` (порт 8080 на учебном компьютере занят). В режиме Development
+используется PostgreSQL из `compose.yaml` (`Storage=Postgres`, порт БД 35441);
+для работы без БД задайте `Storage=InMemory`.
 
 ## Запуск всего стенда
 
@@ -25,6 +28,16 @@
 Copy-Item .env.example .env
 docker compose up -d --build --wait
 ```
+
+## Конфигурация
+
+| Переменная | Назначение | Учебное значение |
+|---|---|---|
+| API_PORT | порт API на хосте | 18084 |
+| DB_PORT | порт PostgreSQL на хосте | 35441 |
+| DB_PASSWORD | пароль учебной БД | demo |
+
+Файл `.env` с личными значениями в Git не попадает (строка `.env` в `.gitignore`).
 
 ## Тесты
 
