@@ -10,8 +10,11 @@ public sealed class TaskService(ITaskRepository tasks, IProjectRepository projec
     // Бизнес-метрика: сколько задач реально создано (лаба 7, дополнительное задание)
     private static readonly Counter TasksCreated = Metrics.CreateCounter("demo_tasks_created_total", "Созданные задачи");
 
-    public Task<IReadOnlyList<TaskItem>> ListAsync(int? projectId, TaskItemStatus? status, CancellationToken ct) =>
-        tasks.ListAsync(projectId, status, ct);
+    public async Task<IReadOnlyList<TaskItem>> ListAsync(int? projectId, TaskItemStatus? status, CancellationToken ct)
+    {
+        await Task.Delay(1500, ct); // "аудит"
+        return await tasks.ListAsync(projectId, status, ct);
+    }
 
     public Task<TaskItem?> GetAsync(int id, CancellationToken ct) => tasks.GetAsync(id, ct);
 
