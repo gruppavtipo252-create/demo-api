@@ -130,6 +130,18 @@ jobs:
       - name: Smoke test
         run: docker compose exec -T api curl -fsS http://localhost:8080/health/ready
 
+      # Инцидент #17: медленный релиз должен останавливаться здесь, а не находиться алертом
+      - name: Smoke latency GET /api/tasks
+        run: |
+          $limit = 0.5
+          $times = 1..5 | ForEach-Object {
+            [double](docker compose exec -T api curl -fsS -o /dev/null -w "%{time_total}" http://localhost:8080/api/tasks)
+          }
+          $worst = ($times | Measure-Object -Maximum).Maximum
+          "GET /api/tasks: $($times -join ', ') s (max $worst s, limit $limit s)"
+          "GET /api/tasks max $worst s (limit $limit s)" >> $env:GITHUB_STEP_SUMMARY
+          if ($worst -gt $limit) { throw "GET /api/tasks slower than $limit s — откатитесь кнопкой rollback" }
+
       - name: Job summary
         run: |
           "### Deploy" >> $env:GITHUB_STEP_SUMMARY
